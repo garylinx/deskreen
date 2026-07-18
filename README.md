@@ -55,9 +55,32 @@ npm run build:mac:unsigned:x64
 npm run build:win:unsigned
 ```
 
-Installers are written to the `dist` directory. Creating a `v*` tag also starts
-the repository's signed multi-platform GitHub Release workflow when its signing
-and notarization secrets are configured.
+Installers are written to the `dist` directory.
+
+## Automated Releases
+
+Pushing a version tag such as `v3.2.17` starts the GitHub Actions release
+workflow. The version is taken from the tag, so the generated application and
+installer filenames match the release version. After every build succeeds, the
+workflow publishes one GitHub Release containing exactly these installers:
+
+- macOS Apple Silicon DMG
+- macOS Intel DMG
+- Windows x64 MSI
+- Windows x64 portable EXE
+
+GitHub also generates the release changelog from merged pull requests since the
+previous release. Pull request labels group breaking changes, features, and bug
+fixes; add the `skip-changelog` label to omit a pull request.
+
+```bash
+git tag v3.2.17
+git push origin v3.2.17
+```
+
+These automated installers are unsigned. macOS users may need to right-click
+the app and choose **Open** on first launch, and Windows may display a SmartScreen
+warning until signing certificates are configured.
 
 ---
 
