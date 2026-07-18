@@ -14,6 +14,51 @@
 Deskreen is an `electron.js` based application that uses `WebRTC` to make a live stream of your computer screen to a web browser on any device. It is available for MacOS, Windows and Linux operating systems.
 The current open-source Community Edition version has limited features. If you need more features please consider upgrading to [Pro](https://deskreen.com/download) version for more features when it is released.
 
+## Multiple Viewing Devices
+
+This fork supports multiple viewing devices at the same time. Connect and approve
+each device one at a time; after sharing starts for one viewer, Deskreen creates a
+new QR code and connection URL for the next viewer. Every viewer uses an independent
+WebRTC session and can be disconnected separately from the connected devices list.
+
+## Install on macOS or Windows
+
+The easiest installation method is to download the correct installer from a
+GitHub Release:
+
+- Apple Silicon Mac (`M1` or newer): `deskreen-ce-*-arm64.dmg`
+- Intel Mac: `deskreen-ce-*-x64.dmg`
+- Windows: `.msi` for a normal installation, or `.exe` for the portable version
+
+On macOS, open the DMG and drag Deskreen CE to Applications. Locally built files
+are not Apple-notarized, so the first launch may require right-clicking the app,
+choosing **Open**, and confirming once.
+
+To build an unsigned installer locally, install Node.js 23 or newer, clone the
+repository, and install dependencies:
+
+```bash
+npm ci
+npm --prefix src/client-viewer ci
+```
+
+Then run the command for the target computer:
+
+```bash
+# Apple Silicon Mac
+npm run build:mac:unsigned:arm64
+
+# Intel Mac
+npm run build:mac:unsigned:x64
+
+# Windows (run this command on Windows)
+npm run build:win:unsigned
+```
+
+Installers are written to the `dist` directory. Creating a `v*` tag also starts
+the repository's signed multi-platform GitHub Release workflow when its signing
+and notarization secrets are configured.
+
 ---
 
 ### ▶️ [See how people use Deskreen on Youtube](https://www.youtube.com/results?search_query=deskreen) (video tutorials, demos, use cases for Deskreen day to day usage)

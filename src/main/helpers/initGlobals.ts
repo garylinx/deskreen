@@ -28,7 +28,6 @@ export const initGlobals = (appPath: string, cliLocalIp?: string) => {
 	deskreenGlobal.connectedDevicesService = new ConnectedDevicesService();
 	deskreenGlobal.sharingSessionService = new SharingSessionService(
 		deskreenGlobal.roomIDService,
-		deskreenGlobal.connectedDevicesService,
 		deskreenGlobal.rendererWebrtcHelpersService,
 	);
 	deskreenGlobal.desktopCapturerSourcesService = new DesktopCapturerSources();

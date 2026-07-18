@@ -197,29 +197,6 @@ export const initIpcMainHandlers = (mainWindow: BrowserWindow): void => {
 		resetWaitingForConnectionSharingSession();
 	});
 
-	const removeViewerAvailabilityListener =
-		getDeskreenGlobal().connectedDevicesService.addAvailabilityListener(
-			(state) => {
-				const isAvailable = state === 'available';
-				const targetWindow = mainWindow?.isDestroyed() ? null : mainWindow;
-				if (targetWindow) {
-					targetWindow.webContents.send(
-						IpcEvents.ViewerConnectionAvailabilityChanged,
-						{
-							isAvailable,
-						},
-					);
-				}
-				if (isAvailable) {
-					void createWaitingForConnectionSharingSession();
-				}
-			},
-		);
-
-	mainWindow.on('closed', () => {
-		removeViewerAvailabilityListener();
-	});
-
 	ipcMain.handle(IpcEvents.SetDeviceConnectedStatus, () => {
 		if (
 			getDeskreenGlobal().sharingSessionService
@@ -252,6 +229,9 @@ export const initIpcMainHandlers = (mainWindow: BrowserWindow): void => {
 				getDeskreenGlobal().connectedDevicesService.disconnectDeviceByID(
 					sharingSession.deviceID,
 				);
+				getDeskreenGlobal().roomIDService.unmarkRoomIDAsTaken(
+					sharingSession.roomID,
+				);
 			}
 			sharingSession?.disconnectByHostMachineUser();
 			sharingSession?.destroy();
@@ -272,10 +252,6 @@ export const initIpcMainHandlers = (mainWindow: BrowserWindow): void => {
 
 	ipcMain.handle(IpcEvents.GetConnectedDevices, () => {
 		return getDeskreenGlobal().connectedDevicesService.getDevices();
-	});
-
-	ipcMain.handle(IpcEvents.GetViewerConnectionAvailability, () => {
-		return getDeskreenGlobal().connectedDevicesService.isSlotAvailable();
 	});
 
 	ipcMain.handle(IpcEvents.DisconnectDeviceById, (_, id) => {
@@ -353,48 +329,19 @@ export const initIpcMainHandlers = (mainWindow: BrowserWindow): void => {
 
 	function startSharingOnWaitingForConnectionSharingSession(): void {
 		const deskreenGlobal = getDeskreenGlobal();
-		const { connectedDevicesService, sharingSessionService, roomIDService } =
-			deskreenGlobal;
-		if (!connectedDevicesService.isSlotAvailable()) {
-			const waitingSession =
-				sharingSessionService.waitingForConnectionSharingSession;
-			waitingSession?.denyConnectionForPartner();
-			waitingSession?.setStatus(SharingSessionStatusEnum.NOT_CONNECTED);
-			sharingSessionService.waitingForConnectionSharingSession = null;
-			connectedDevicesService.resetPendingConnectionDevice();
-			return;
-		}
+		const { connectedDevicesService, sharingSessionService } = deskreenGlobal;
 
 		const pendingDevice = connectedDevicesService.pendingConnectionDevice;
-		if (!pendingDevice.id) {
-			return;
-		}
-
 		const sharingSession =
 			sharingSessionService.waitingForConnectionSharingSession;
-		if (sharingSession !== null) {
-			roomIDService.unmarkRoomIDAsTaken(sharingSession.roomID);
-		}
-
-		try {
-			connectedDevicesService.addDevice(pendingDevice);
-		} catch (error) {
-			console.error('failed to occupy single viewer slot', error);
-			if (sharingSession !== null) {
-				sharingSession.setStatus(SharingSessionStatusEnum.ERROR);
-				sharingSession.denyConnectionForPartner();
-				sharingSessionService.waitingForConnectionSharingSession = null;
-			}
-			connectedDevicesService.resetPendingConnectionDevice();
+		if (!pendingDevice.id || sharingSession === null) {
 			return;
 		}
 
-		if (sharingSession !== null) {
-			sharingSession.callPeer();
-			sharingSession.setStatus(SharingSessionStatusEnum.SHARING);
-			sharingSessionService.waitingForConnectionSharingSession = null;
-		}
-
+		connectedDevicesService.addDevice(pendingDevice);
+		sharingSession.callPeer();
+		sharingSession.setStatus(SharingSessionStatusEnum.SHARING);
+		sharingSessionService.waitingForConnectionSharingSession = null;
 		connectedDevicesService.resetPendingConnectionDevice();
 	}
 
