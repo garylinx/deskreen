@@ -1,6 +1,5 @@
 import uuid from 'uuid';
 import RoomIDService from '../../server/RoomIDService';
-import { ConnectedDevicesService } from '../ConnectedDevicesService';
 import RendererWebrtcHelpersService from '../PeerConnectionHelperRendererService';
 import SharingSession from './SharingSession';
 import SharingSessionStatusEnum from './SharingSessionStatusEnum';
@@ -11,17 +10,14 @@ export default class SharingSessionService {
 	sharingSessions: Map<string, SharingSession>;
 	waitingForConnectionSharingSession: SharingSession | null;
 	roomIDService: RoomIDService;
-	connectedDevicesService: ConnectedDevicesService;
 	rendererWebrtcHelpersService: RendererWebrtcHelpersService;
 	isCreatingNewSharingSession: boolean;
 
 	constructor(
 		_roomIDService: RoomIDService,
-		_connectedDevicesService: ConnectedDevicesService,
 		_rendererWebrtcHelpersService: RendererWebrtcHelpersService,
 	) {
 		this.roomIDService = _roomIDService;
-		this.connectedDevicesService = _connectedDevicesService;
 		this.rendererWebrtcHelpersService = _rendererWebrtcHelpersService;
 		this.waitingForConnectionSharingSession = null;
 		this.sharingSessions = new Map<string, SharingSession>();
@@ -72,14 +68,6 @@ export default class SharingSessionService {
 					}
 				}, 50);
 			});
-		}
-
-		if (!this.connectedDevicesService.isSlotAvailable()) {
-			return Promise.reject(
-				new Error(
-					'unable to create waiting session while a device is connected',
-				),
-			);
 		}
 
 		this.isCreatingNewSharingSession = true;

@@ -53,7 +53,6 @@ const ScanQRStep: React.FC = () => {
 	const [clientViewerPort, setClientViewerPort] = useState('80'); // Default port, can be changed later
 	const classes = useStyles();
 
-	const [isViewerSlotAvailable, setIsViewerSlotAvailable] = useState(true);
 	const [roomID, setRoomID] = useState('');
 	const [LOCAL_LAN_IP, setLocalLanIP] = useState('');
 	const [isQRCodeMagnified, setIsQRCodeMagnified] = useState(false);
@@ -71,61 +70,12 @@ const ScanQRStep: React.FC = () => {
 
 	useEffect(() => {
 		let cancelled = false;
-
-		const handleAvailabilityChange = (
-			_: unknown,
-			payload: { isAvailable: boolean },
-		): void => {
-			if (cancelled) return;
-			const isAvailable = Boolean(payload?.isAvailable);
-			setIsViewerSlotAvailable(isAvailable);
-			if (!isAvailable) {
-				setRoomID('');
-				setIsQRCodeMagnified(false);
-			}
-		};
-
-		window.electron.ipcRenderer
-			.invoke(IpcEvents.GetViewerConnectionAvailability)
-			.then((availability) => {
-				if (cancelled) return;
-				const isAvailable = Boolean(availability);
-				setIsViewerSlotAvailable(isAvailable);
-				if (!isAvailable) {
-					setRoomID('');
-					setIsQRCodeMagnified(false);
-				}
-			})
-			.catch((error) => {
-				console.error('Failed to get viewer slot availability:', error);
-			});
-
-		window.electron.ipcRenderer.on(
-			IpcEvents.ViewerConnectionAvailabilityChanged,
-			handleAvailabilityChange,
-		);
-
-		return () => {
-			cancelled = true;
-			window.electron.ipcRenderer.removeListener(
-				IpcEvents.ViewerConnectionAvailabilityChanged,
-				handleAvailabilityChange,
-			);
-		};
-	}, []);
-
-	useEffect(() => {
-		let cancelled = false;
 		const fetchRoomId = async (): Promise<void> => {
 			const roomId = await window.electron.ipcRenderer.invoke(
 				IpcEvents.GetWaitingForConnectionSharingSessionRoomId,
 			);
 			if (cancelled) return;
-			if (
-				typeof roomId === 'string' &&
-				roomId !== '' &&
-				isViewerSlotAvailable
-			) {
+			if (typeof roomId === 'string' && roomId !== '') {
 				setRoomID(roomId);
 			} else {
 				setRoomID('');
@@ -154,7 +104,7 @@ const ScanQRStep: React.FC = () => {
 			clearInterval(roomInterval);
 			clearInterval(ipInterval);
 		};
-	}, [isViewerSlotAvailable]);
+	}, []);
 
 	const portString = useMemo(() => {
 		return `:${clientViewerPort}`;
@@ -163,19 +113,17 @@ const ScanQRStep: React.FC = () => {
 		return roomID !== '' ? `/${roomID}` : '';
 	}, [roomID]);
 	const shareUrl = useMemo(() => {
-		if (!isViewerSlotAvailable) return '';
 		if (LOCAL_LAN_IP === '') return '';
 		if (roomPath === '') return '';
 		return `http://${LOCAL_LAN_IP}${portString}${roomPath}`;
-	}, [LOCAL_LAN_IP, portString, roomPath, isViewerSlotAvailable]);
+	}, [LOCAL_LAN_IP, portString, roomPath]);
 	const isQrInteractive = shareUrl !== '';
-	const connectionLimitTooltip = t('connection-limit-reached-tooltip');
 	const qrTooltipContent = isQrInteractive
 		? t('click-to-make-bigger')
-		: connectionLimitTooltip;
+		: t('waiting-for-connection');
 	const copyTooltipContent = isQrInteractive
 		? t('click-to-copy')
-		: connectionLimitTooltip;
+		: t('waiting-for-connection');
 
 	return (
 		<>
@@ -274,7 +222,7 @@ const ScanQRStep: React.FC = () => {
 						? t(
 								'enter-the-following-address-in-browser-address-bar-on-any-device',
 							)
-						: t('one-viewing-client-is-connected-already')}
+						: t('waiting-for-connection')}
 				</Text>
 			</Row>
 
@@ -300,44 +248,11 @@ const ScanQRStep: React.FC = () => {
 								);
 							}}
 						>
-							{isQrInteractive ? shareUrl : t('viewing-client-connected-label')}
+							{isQrInteractive ? shareUrl : t('waiting-for-connection')}
 						</Button>
 					</span>
 				</Tooltip>
 			</Row>
-			{!isQrInteractive && (
-				<>
-					<Row
-						style={{
-							marginTop: '12px',
-							marginBottom: '6px',
-							display: 'flex',
-							flexDirection: 'row',
-							alignItems: 'center',
-							justifyContent: 'center',
-							textAlign: 'center',
-						}}
-					>
-						<Text className="bp3-text-muted">
-							{t('deskreen-ce-allows-only-one-client-at-same-time')}
-						</Text>
-					</Row>
-					<Row
-						style={{
-							marginBottom: '10px',
-							display: 'flex',
-							flexDirection: 'row',
-							alignItems: 'center',
-							justifyContent: 'center',
-							textAlign: 'center',
-						}}
-					>
-						<Text className="bp3-text-muted">
-							{t('this-will-be-available-only-in-pro-version')}
-						</Text>
-					</Row>
-				</>
-			)}
 
 			<Dialog
 				className={classes.bigQRCodeDialogRoot}
