@@ -1,0 +1,21 @@
+changelog:
+  exclude:
+    labels:
+      - skip-changelog
+  categories:
+    - title: Breaking Changes
+      labels:
+        - breaking-change
+        - semver-major
+    - title: New Features
+      labels:
+        - enhancement
+        - feature
+        - semver-minor
+    - title: Bug Fixes
+      labels:
+        - bug
+        - bugfix
+    - title: Other Changes
+      labels:
+        - '*'
